@@ -28,9 +28,9 @@ https://github.com/user-attachments/assets/de813f1c-0836-4c17-9851-096e8dfcbdd9
 | [AURA-1.3B](https://huggingface.co/kyutai/AURA-1.3B) | [AURA-1.3B-Teacher-TalkVerse](https://huggingface.co/kyutai/AURA-1.3B-Teacher-TalkVerse) (on [Wan2.1-T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B)) | [Mimi](https://huggingface.co/kyutai/mimi) | 576p, 16 fps | **20.7 fps (real time)**, 23× faster than its teacher | CC BY-NC 4.0 |
 | [AURA-5B](https://huggingface.co/kyutai/AURA-5B) | [TalkVerse-S2V-5B](https://huggingface.co/snap-research/talkverse-s2v-5b) (on [Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B)) | [wav2vec2-large-xlsr-53-english](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-english) | 720p, 25 fps | 9.7 fps, 17× faster than its teacher | Snap Inc. Non-Commercial |
 
-The reported  speeds are end-to-end, measured with an optimized pipeline on a H100 GPU. With `--compile`, the reference
-code in this repository runs AURA-1.3B at ~16 fps (real time for 16 fps playback) and AURA-5B at ~8 fps
-on one H100.
+The reported speeds are end-to-end, measured with an optimized pipeline on a H100 GPU. With `--compile`, the reference
+code in this repository runs AURA-1.3B at ~22 fps at 576×576 and ~18 fps at 768×512 (real time for 16 fps playback),
+and AURA-5B at ~12 fps, on one H100, once the first chunks have compiled.
 
 <img width="1800" height="651" alt="V3_method" src="https://github.com/user-attachments/assets/122ed3a4-8122-4513-bee0-af0c2a625f7b" />
 
@@ -57,8 +57,8 @@ On first use, the required weights are downloaded from the Hugging Face Hub: The
 encoder (Mimi or Wav2vec depending on the side). The video covers the whole audio. 
 
 Options: `--prompt` (a short description of the video),
-`--num_chunks` (length, in chunks of 16 frames), `--seed`, `--compile` (`torch.compile` the transformer:
-faster, after a few slow chunks).
+`--num_chunks` (length, in chunks of 16 frames), `--seed`, `--compile` (`torch.compile` the transformer and
+the VAE decoder: faster, after a few slow chunks).
 
 The portrait is resized and center-cropped to the closest training resolution. Square or landscape
 portraits where the face fills a good part of the frame work best.

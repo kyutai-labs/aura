@@ -43,7 +43,9 @@ def main():
     )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
-        "--compile", action="store_true", help="torch.compile the transformer blocks (slow first chunks)."
+        "--compile",
+        action="store_true",
+        help="torch.compile the transformer blocks and the VAE decoder (slow first chunks).",
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")

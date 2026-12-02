@@ -14,6 +14,7 @@ from .audio import MimiFeatures, Wav2Vec2Features, to_video_rate
 from .configs import CONFIGS, ModelConfig
 from .kv_cache import KVCache
 from .model import AuraDiT
+from .wan import vae2_1_fg, vae2_2_fg
 from .wan.t5 import T5EncoderModel
 from .wan.vae2_1 import Wan2_1_VAE
 from .wan.vae2_2 import Wan2_2_VAE, unpatchify
@@ -65,6 +66,12 @@ class Aura:
         if compile:
             for i, block in enumerate(self.model.blocks):
                 self.model.blocks[i] = torch.compile(block, dynamic=True)
+            # The VAE decoder is swapped for a copy that keeps its causal caches on the modules
+            # instead of an external list, so that it compiles as a single graph.
+            fg = vae2_1_fg if vae_cls is Wan2_1_VAE else vae2_2_fg
+            decoder = fg.build_decoder3d_fg_from_legacy(self.vae.model.decoder)
+            decoder._compiled_impl = torch.compile(decoder._forward_impl, dynamic=False, fullgraph=True)
+            self.vae.model.decoder = decoder
 
         audio_cls = MimiFeatures if cfg.audio_backend == "mimi" else Wav2Vec2Features
         self.audio_features = audio_cls(self.device)
@@ -87,6 +94,9 @@ class Aura:
         vae = self.vae.model
         mean, inv_std = self.vae.scale
         is_v22 = isinstance(self.vae, Wan2_2_VAE)
+        fullgraph = isinstance(vae.decoder, (vae2_1_fg.Decoder3dFG, vae2_2_fg.Decoder3dFG))
+        if fullgraph and first:
+            vae.decoder.reset_cache()
         with torch.autocast("cuda", dtype=self.cfg.vae_dtype):
             z = vae.conv2(latents[None] / inv_std.view(1, -1, 1, 1, 1) + mean.view(1, -1, 1, 1, 1))
             t, group = z.shape[2], self.cfg.vae_decode_group
@@ -94,6 +104,9 @@ class Aura:
             edges = [0, *range(1, t, group), t] if first else [*range(0, t, group), t]
             out = []
             for start, end in itertools.pairwise(edges):
+                if fullgraph:
+                    out.append(vae.decoder(z[:, :, start:end]))
+                    continue
                 vae._conv_idx = [0]
                 kwargs = {"first_chunk": True} if is_v22 and first and start == 0 else {}
                 out.append(vae.decoder(z[:, :, start:end], feat_cache=vae._feat_map, feat_idx=vae._conv_idx, **kwargs))
