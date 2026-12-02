@@ -1,0 +1,6 @@
+{
+  "_doc": "List of video names to permanently exclude from CSIM aggregation. Typically: source images where face detection picks the wrong face (multi-face source, bystander larger than subject, etc.) which makes CSIM measure the wrong identity. Edit this file directly to add new cases.",
+  "exclude": [
+    "743d7f3c106fb48f296be08f243dc25f"
+  ]
+}

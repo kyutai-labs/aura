@@ -25,6 +25,24 @@ dependencies = [
     "numpy",
 ]
 
+[project.optional-dependencies]
+# Metrics of the paper (eval/): FID, FVD, JEDi, CSIM, SyncNet, warping error.
+eval = [
+    "pytorch-fid==0.3.0",
+    "videojedi==1.1.0",
+    "facexlib==0.3.0",
+    "lpips==0.1.4",
+    "scenedetect>=0.6,<0.7",
+    "python_speech_features",
+    "opencv-python",
+    "scipy<1.18",  # pytorch-fid 0.3.0 calls scipy.linalg.sqrtm(disp=False), removed in 1.18
+    "tqdm",
+]
+
+[tool.uv]
+# videojedi's vjepa dependency pins torchvision<0.20; AURA needs a recent torchvision.
+override-dependencies = ["torchvision>=0.21,<0.24"]
+
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"

@@ -87,6 +87,44 @@ study on HALLO3 test, AURA-5B is preferred over Hallo3 on all four axes (visual 
 reference fidelity, naturalness) and is on par with or above its 50-step teacher. See the
 [paper](https://arxiv.org/abs/2611.26540) for the full tables and ablations.
 
+## Evaluation
+
+`eval/` reproduces the metrics of the paper: FID, FVD and JEDi against statistics of the real test
+videos, CSIM (ArcFace similarity to the reference image), Sync-C / Sync-D (SyncNet) and WE (warping
+error). FVD and JEDi are the mean over three 16-frame windows: the start of the video, a window inside the
+8th chunk and a window across the 7th/8th chunk boundary. The extra dependencies need Python 3.12 and
+`ffmpeg` on the `PATH`; the metric weights (I3D, SyncNet, S3FD, V-JEPA, ArcFace) are downloaded on first use.
+
+```bash
+uv sync --extra eval --python 3.12
+```
+
+`--dataset hallo3` (HALLO3 test, 100 clips, ~10 s videos) and `--dataset celebv` (CelebV-HQ test, 150 clips,
+videos as long as the audio, up to 100 chunks) download the evaluation sets of the paper (reference images,
+audios, prompts and real-video statistics) from the Hugging Face Hub. Generate the videos, one process per
+visible GPU, then score them:
+
+```bash
+uv run --extra eval eval/generate_benchmark.py --model aura-1.3b --dataset hallo3 --output_dir out/aura-1.3b/hallo3
+uv run --extra eval eval/evaluate.py --videos_dir out/aura-1.3b/hallo3 --dataset hallo3
+```
+
+The metrics are written to `out/aura-1.3b/hallo3/metrics.json`. To evaluate on your own data, pass
+`--benchmark` instead of `--dataset`: a JSON list of `{"name", "image", "audio", "prompt"}` items (paths
+relative to the JSON file), plus `--real_fid_stats`, `--real_fvd_stats` and `--real_jedi_stats` computed from
+real videos with `eval/metrics/precompute_stats.py` (FID, FVD) and `eval/metrics/precompute_jedi_stats.py`
+(JEDi); metrics without statistics are skipped.
+
+On 8 H100, generating and scoring takes about 20 min (AURA-1.3B) and 40 min (AURA-5B) on HALLO3 test, and
+45 min and 1.5 h on CelebV-HQ test. With this code we get:
+
+| Model | Benchmark | FID ↓ | FVD ↓ | JEDi ↓ | CSIM ↑ | Sync-C ↑ | Sync-D ↓ | WE ↓ |
+|---|---|---|---|---|---|---|---|---|
+| AURA-1.3B | HALLO3 test | 56.7 | 178.0 | 0.403 | 0.84 | 4.10 | 9.91 | 0.0036 |
+| AURA-1.3B | CelebV-HQ test | 51.5 | 249.7 | 0.581 | 0.77 | 4.76 | 10.1 | 0.0047 |
+| AURA-5B | HALLO3 test | 56.9 | 193.4 | 0.312 | 0.79 | 4.31 | 9.85 | 0.0032 |
+| AURA-5B | CelebV-HQ test | 53.9 | 207.8 | 0.324 | 0.73 | 4.93 | 10.0 | 0.0043 |
+
 ## Code
 
 | File | Content |
@@ -97,6 +135,7 @@ reference fidelity, naturalness) and is on par with or above its 50-step teacher
 | `aura/audio.py` | Mimi / wav2vec2 audio features |
 | `aura/configs.py` | Configurations of the released models |
 | `aura/wan/` | VAEs and text encoder vendored from [Wan2.2](https://github.com/Wan-Video/Wan2.2) (Apache 2.0) |
+| `eval/` | Benchmark generation (`generate_benchmark.py`) and metrics of the paper (`evaluate.py`, `metrics/`) |
 
 ## License
 

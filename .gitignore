@@ -3,3 +3,9 @@
 __pycache__/
 *.mp4
 .ruff_cache/
+
+# Metric weights downloaded on first use
+eval/metrics/i3d_pretrained_400.pt
+eval/metrics/syncnet_python/data/
+eval/metrics/syncnet_python/detectors/s3fd/weights/
+tmp_eval/
